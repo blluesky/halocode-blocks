@@ -74,7 +74,9 @@ const Board = (() => {
       await port.setSignals({dataTerminalReady:false, requestToSend:true}); await wait(500);
       text = ''; buf = []; // 예전에 쌓인 글자는 버린다
       await port.setSignals({dataTerminalReady:false, requestToSend:false});
-      for (let t = 0; t < 120 && !text.includes('>>> '); t++) { if (closing) throw new Error('연결이 끊겼습니다'); await wait(100); }
+      for (let t = 0; t < 120 && !text.includes('>>> ') && !text.includes('ota update'); t++) { if (closing) throw new Error('연결이 끊겼습니다'); await wait(100); }
+      // 펌웨어가 망가졌거나 업데이트 중인 보드는 이렇게 표시하고 명령에 답하지 않는다
+      if (text.includes('ota update')) throw new Error('보드가 펌웨어 업데이트 모드입니다. mBlock에서 펌웨어를 업데이트해 주세요');
       if (!text.includes('>>> ')) throw new Error('보드가 시작되지 않았습니다');
       let live = false;
       for (let t = 0; t < 8 && !live; t++) {
@@ -83,7 +85,12 @@ const Board = (() => {
         live = await Promise.race([ok, wait(1000).then(() => false)]);
       }
       if (!live) throw new Error('보드가 실시간 모드로 바뀌지 않았습니다');
-      modeOk = null; on = true; api.onState(true, '보드 연결됨'); pump();
+      // 실제로 명령을 받는지 확인한 뒤에만 '연결됨'으로 표시한다
+      modeOk = null; on = true;
+      let alive = false;
+      for (let t = 0; t < 3 && !alive; t++) { try { alive = await exchange('1+1') === 2; } catch {} }
+      if (!alive) throw new Error('보드가 명령에 답하지 않습니다');
+      misses = 0; api.onState(true, '보드 연결됨'); pump();
     } catch (e) { await api.disconnect(); throw e; }
   };
   api.disconnect = async (why) => {
