@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>할로코드 블록코딩</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script src="https://blluesky.github.io/changui-edu/portal-bar.js" data-mode="float" defer></script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>할로코드 블록코딩</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=3"><script src="https://blluesky.github.io/changui-edu/portal-bar.js" data-mode="float" defer></script>
 </head>
 <body>
 <header><h1><a href="./" style="color:inherit;text-decoration:none">할로코드 블록코딩</a></h1>
 <button id="run" class="go">▶ 실행</button><button id="stop">■ 정지</button>
-<select id="examples" aria-label="예제"><option value="">예제 열기…</option></select>
+<button id="more" aria-expanded="false" aria-controls="tools" aria-label="더 보기">☰</button>
+<div id="tools"><select id="examples" aria-label="예제"><option value="">예제 열기…</option></select>
 <button id="save">저장</button><button id="load">불러오기</button><input id="file" type="file" accept=".json" hidden>
+<a class="home" href="https://blluesky.github.io/changui-edu/">🏠 교육포털 홈</a><a class="home" href="./">사용 방법</a></div>
 <button id="connect">보드 연결</button>
 <span id="status" role="status">정지됨</span></header>
 <main><div id="blockly"></div>
@@ -22,5 +24,6 @@
 <section class="code"><h2>파이썬 코드</h2><div class="row"><button id="copy">복사</button></div>
 <p id="warn" hidden></p><pre id="py"></pre></section>
 </aside></main>
+<nav id="tabs" aria-label="화면 바꾸기"><button data-v="blocks" aria-pressed="true"><span>🧩</span>블록</button><button data-v="board" aria-pressed="false"><span>🔘</span>보드</button><button data-v="code" aria-pressed="false"><span>📄</span>코드</button></nav>
 <script src="vendor/blockly/blockly_compressed.js"></script><script src="vendor/blockly/blocks_compressed.js"></script><script src="vendor/blockly/javascript_compressed.js"></script><script src="vendor/blockly/python_compressed.js"></script><script src="vendor/blockly/msg/ko.js"></script>
-<script src="blocks.js"></script><script src="board.js?v=4"></script><script src="connect.js?v=1"></script><script src="app.js?v=3"></script></body></html>
+<script src="blocks.js"></script><script src="board.js?v=4"></script><script src="connect.js?v=1"></script><script src="app.js?v=4"></script></body></html>

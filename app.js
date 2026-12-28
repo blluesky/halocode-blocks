@@ -1,5 +1,20 @@
 const $ = id => document.getElementById(id);
-const ws = Blockly.inject('blockly', {toolbox:TOOLBOX, renderer:'zelos', media:'vendor/blockly/media/', trashcan:true, grid:{spacing:24,length:2,colour:'#dde4ea',snap:true}, zoom:{controls:true,wheel:true,startScale:.8}});
+const ws = Blockly.inject('blockly', {toolbox:TOOLBOX, renderer:'zelos', media:'vendor/blockly/media/', trashcan:true, grid:{spacing:24,length:2,colour:'#dde4ea',snap:true}, zoom:{controls:true,wheel:true,pinch:true,startScale:.8}, move:{scrollbars:true,drag:true,wheel:false}});
+
+// ---------- 휴대폰: 블록·보드·코드를 아래 탭으로 바꿔 본다 (태블릿·컴퓨터는 나란히) ----------
+const phone = matchMedia('(max-width:700px),(max-height:500px)');
+function view(v) {
+  document.body.dataset.view = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  if (v === 'blocks') Blockly.svgResize(ws); else ws.hideChaff();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => view(b.dataset.v));
+const menu = open => { $('tools').classList.toggle('open', open); $('more').setAttribute('aria-expanded', open); };
+$('more').onclick = e => { e.stopPropagation(); menu(!$('tools').classList.contains('open')); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#tools,#more')) menu(false); }, true);
+$('tools').addEventListener('click', e => { if (e.target.closest('button,a')) menu(false); });
+phone.addEventListener('change', () => { menu(false); setTimeout(() => Blockly.svgResize(ws), 60); });
+view('blocks');
 
 // ---------- 가상 보드 ----------
 const S = {button:false, pads:[false,false,false,false], shake:0, pins:[0,0,0,0]};
@@ -80,7 +95,7 @@ $('stop').onclick = stop;
 $('run').onclick = () => {
   stop();
   if (!hats(ws).length) { status('이벤트 블록을 먼저 놓아 주세요', true); return; }
-  try { const run = {handlers:[]}; new Function('api', genJS(ws))(makeApi(run)); current = run; prevMic = +$('mic').value; status('실행 중'); fire('start'); }
+  try { const run = {handlers:[]}; new Function('api', genJS(ws))(makeApi(run)); current = run; prevMic = +$('mic').value; status('실행 중'); if (phone.matches && !Board.on) view('board'); fire('start'); }
   catch (e) { console.error(e); stop(); status('오류: '+e.message, true); }
 };
 
@@ -121,7 +136,7 @@ $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.
 $('load').onclick = () => $('file').click();
 $('file').onchange = async () => { const file = $('file').files[0]; $('file').value = ''; if (!file) return; const old = store.save(ws);
   try { stop(); store.load(JSON.parse(await file.text()), ws); status('불러왔습니다'); } catch { store.load(old, ws); status('읽을 수 없는 파일입니다', true); } };
-const loadExample = n => { stop(); store.load({blocks:{languageVersion:0,blocks:EXAMPLES[n]}}, ws); };
+const loadExample = n => { stop(); menu(false); view('blocks'); store.load({blocks:{languageVersion:0,blocks:EXAMPLES[n]}}, ws); };
 for (const n in EXAMPLES) $('examples').add(new Option(n, n));
 $('examples').onchange = e => { const n = e.target.value; e.target.value = ''; if (n && (!ws.getAllBlocks(false).length || confirm('지금 블록을 지우고 예제를 열까요?'))) loadExample(n); };
 try { const saved = localStorage.getItem(KEY); saved ? store.load(JSON.parse(saved), ws) : loadExample('버튼을 누르면 무지개'); } catch { loadExample('버튼을 누르면 무지개'); }

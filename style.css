@@ -9,4 +9,31 @@ section{padding:12px 14px;border-bottom:1px solid #e3e9ef}#board{display:block;w
 .row{display:flex;gap:8px;margin-bottom:8px}.pin{display:grid;grid-template-columns:44px 1fr 90px;gap:6px;font-size:13px;align-items:center}input[type=range]{width:100%;min-width:0}
 pre{margin:0;background:#17212b;color:#e2ecf5;padding:10px;border-radius:6px;overflow:auto;font:13px/1.5 Consolas,monospace}#warn{color:#8a4b00;background:#fff3dc;padding:6px 8px;border-radius:6px;margin:0 0 8px}
 .hit{cursor:pointer}.hit:focus{outline:none}.hit:focus-visible,.hit.on{stroke:#fff;stroke-width:4}
-@media(max-width:760px){body{height:auto}main{flex-direction:column}#blockly{flex:none;height:60vh}aside{width:100%;border:0}}
+#more,#tabs,.home{display:none}#tools{display:contents}
+
+/* 손가락으로 쓰는 기기: 누르는 곳을 크게 */
+@media(pointer:coarse){button,select{min-height:44px;font-size:16px}.controls label{min-height:44px}input[type=range]{height:36px}summary{padding:10px 0}}
+@media(pointer:coarse),(max-width:700px){.blocklyToolboxCategory{height:auto!important;min-height:44px;display:flex;align-items:center}.blocklyToolboxCategoryLabel{font-size:16px!important}}
+@media(max-height:500px){.blocklyToolboxCategory{min-height:34px}}
+
+/* 태블릿: 블록과 보드를 나란히, 옆 칸은 좁게 */
+@media(max-width:1100px){body{height:100dvh}aside{width:clamp(250px,34vw,320px)}#board{max-width:230px}h1{font-size:16px;margin-right:4px}.controls label{grid-template-columns:84px 1fr 34px}}
+
+/* 휴대폰: 한 번에 한 화면, 아래 탭으로 바꾼다 */
+@media(max-width:700px),(max-height:500px){
+html,body{overflow:hidden;overscroll-behavior:none}body{height:100dvh}
+#cmp-portal,#cmp-top{display:none!important}
+header{position:relative;z-index:80;flex-wrap:nowrap;gap:6px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));padding-left:calc(8px + env(safe-area-inset-left));padding-right:calc(8px + env(safe-area-inset-right))}
+header h1{display:none}header>button{min-height:44px;padding:6px 10px;white-space:nowrap;font-weight:700}#run{flex:1.2}#stop,#connect{flex:1}#more{display:block;order:9;min-width:44px;font-size:20px}
+#status{position:absolute;left:0;right:0;top:100%;margin:0;padding:3px 12px;background:#e8f1ee;color:#16543a;font-size:13px;font-weight:600;text-align:center;border-bottom:1px solid #d5dde5}#status.err{background:#fdecea}
+#tools{display:none}#tools.open{display:grid;gap:8px;position:absolute;right:8px;top:calc(100% + 4px);z-index:90;width:min(270px,calc(100vw - 16px));padding:12px;background:#fff;border:1px solid #c9d4de;border-radius:14px;box-shadow:0 14px 34px rgba(11,40,70,.28)}
+#tools button,#tools select,.home{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;font-size:16px}.home{border-radius:6px;background:#eef4fa;color:#0b3a5b;font-weight:700;text-decoration:none}
+main{padding-top:25px}#blockly{height:auto}aside{width:100%;border:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+body[data-view=blocks] aside,body:not([data-view=blocks]) #blockly,body[data-view=board] .code,body[data-view=code] aside section:not(.code){display:none}
+#board{max-width:min(320px,78vw)}pre{font-size:14px}
+#tabs{display:flex;flex:none;background:#fff;border-top:1px solid #d5dde5;padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:1;min-height:54px;border:0;border-radius:0;border-top:3px solid transparent;font-size:14px;font-weight:700;line-height:1.2;color:#52606d}#tabs span{display:block;font-size:18px}#tabs button[aria-pressed=true]{color:#16794a;border-top-color:#16794a;background:#f0f8f4}}
+
+/* 휴대폰을 눕혔을 때: 탭은 한 줄로 얇게, 보드와 조절 칸은 나란히 */
+@media(max-height:500px){#tabs button{min-height:40px}#tabs span{display:inline;margin-right:6px;font-size:15px}
+body[data-view=board] aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}#board{max-width:min(230px,56vh)}}
