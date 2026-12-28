@@ -87,6 +87,9 @@ const Board = (() => {
   api.send = (code, ms) => on ? new Promise(res => queue.push({code, ms, res})) : Promise.resolve(null);
   api.drain = async () => { while (on && queue.length > 2) await wait(5); };
   api.clear = () => { for (const j of queue) j.res(null); queue = []; };
+  // 보드에 저장된 프로그램의 이벤트(버튼을 눌렀을 때 등)를 끄고 켠다. 켜진 채로 두면 버튼을 누를 때 그 프로그램도 같이 움직인다.
+  // 상태 값: 2 켜짐, 3 꺼짐. 프로그램은 지워지지 않고, 보드를 다시 켜도 원래대로 돌아온다
+  const saved = (from, to) => `[e.set_status(i,${to}) for e in (halo.global_objects.event_o,) for i in range(64) if e.get_status(i)==${from}]`;
   // 실시간 모드로 바꾸고, 실제로 명령을 받는지 확인한 뒤에만 '연결됨'으로 표시한다
   async function goLive() {
     let live = false;
@@ -101,6 +104,7 @@ const Board = (() => {
     let alive = false;
     for (let t = 0; t < 3 && !alive; t++) { try { alive = await exchange('1+1') === 2; } catch {} }
     if (!alive) throw new Error('보드가 명령에 답하지 않습니다');
+    try { await exchange(saved(2, 3)); } catch {}
     misses = 0;
   }
   const limit = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
@@ -163,7 +167,7 @@ const Board = (() => {
       if (dev) {
         const d = dev;
         // 사람이 끊을 때는 불을 끄고 실시간 모드를 끝낸 뒤 끊는다
-        if (was && !why) try { await wait(120); const c = [...new TextEncoder().encode('halo.led.off_all()')]; await write(frame([0x28, 1, 0, 0, c.length, 0, ...c])); await wait(200); await write(frame([0x0d, 0, 0])); await wait(150); } catch {}
+        if (was && !why) try { await wait(120); for (const code of ['halo.led.off_all()', saved(3, 2)]) { const c = [...new TextEncoder().encode(code)]; await write(frame([0x28, 1, 0, 0, c.length, 0, ...c])); await wait(300); } await write(frame([0x0d, 0, 0])); await wait(150); } catch {}
         d._off?.(); try { d.gatt.disconnect(); } catch {}
         dev = wr = nt = null; api.onState(false, why || '보드 연결을 끊었습니다', !!why); return;
       }

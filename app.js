@@ -90,6 +90,7 @@ Board.onSensors = (kind, v) => {
   if (kind === 'pads') {
     const old = [S.button, ...S.pads]; S.button = !!v[0]; S.pads = v.slice(1).map(Boolean);
     document.querySelectorAll('#board .hit').forEach(n => { const l = n.getAttribute('aria-label'); n.classList.toggle('on', l === '파란 버튼' ? S.button : S.pads[+l.slice(-1)]); });
+    if (!current && v.some((x, i) => x && !old[i])) status('보드 버튼이 눌렸어요. 블록을 움직이려면 ▶ 실행을 먼저 누르세요');
     ['button_pressed','touchpad0_active','touchpad1_active','touchpad2_active','touchpad3_active'].forEach((k, i) => { if (v[i] && !old[i]) fire(k); });
   } else if (kind === 'mic') {
     $('mic').value = Math.round(v[0]); const was = real.shaked; real.shaked = !!v[1]; S.shake = v[2]; if (real.shaked && !was) fire('shaked'); sense();
