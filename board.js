@@ -8,7 +8,7 @@ const Board = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let port, reader, writer, buf = [], text = '', idx = 0, pending = null, queue = [], on = false, modeOk = null, closing = null, misses = 0;
   const uuid = n => `0000${n}-0000-1000-8000-00805f9b34fb`, SVC = uuid('ffe1'), WR = uuid('ffe3'), NT = uuid('ffe2');
-  let dev = null, wr = null, nt = null, quick = false; // 블루투스 연결
+  let dev = null, wr = null, nt = null, quick = false, presses = null; // 블루투스 연결
   const api = {onSensors:null, onState:null, poll:null, get on() { return on; }, get via() { return dev ? 'ble' : 'usb'; }, get name() { return dev?.name || ''; }};
   const M = 'halo.motion_sensor.';
   const Q = {
@@ -69,7 +69,16 @@ const Board = (() => {
         const job = queue.shift();
         if (job) job.res(await exchange(job.code, job.ms));
         if (on && (!job || performance.now() - lastPoll > 150)) {
-          const o = api.poll || order, k = o[turn++ % o.length], v = await exchange(quick ? N[k] : Q[k]); lastPoll = performance.now();
+          if (quick) { // 센서를 한 번에 물어야 버튼을 짧게 눌러도 놓치지 않는다
+            const v = await exchange('halo._ca()'); lastPoll = performance.now();
+            if (v && on) {
+              // 보드가 세어 둔 누른 횟수가 늘었으면 확인하는 사이에 눌렀다 뗀 것이다
+              const tap = presses !== null && v[12] > presses && !v[0]; presses = v[12];
+              api.onSensors('pads', [tap || !!v[0], ...v.slice(1, 5)]); api.onSensors('mic', v.slice(5, 8)); api.onSensors('tilt', v.slice(8, 12));
+            }
+            continue;
+          }
+          const o = api.poll || order, k = o[turn++ % o.length], v = await exchange(Q[k]); lastPoll = performance.now();
           if (v && on) api.onSensors(k, v);
         }
       } catch (e) { if (on) api.disconnect(e.message); }
@@ -99,7 +108,7 @@ const Board = (() => {
   api.connectBle = async (all, onPick) => {
     const d = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices:true, optionalServices:[SVC]} : {filters:[{namePrefix:'Makeblock'}], optionalServices:[SVC]});
     onPick?.(d.name || '');
-    dev = d; closing = null; buf = []; misses = 0; queue = []; quick = false; modeOk = null;
+    dev = d; closing = null; buf = []; misses = 0; queue = []; quick = false; presses = null; modeOk = null;
     const lost = () => { if (dev === d && !closing) api.disconnect('블루투스 연결이 끊겼습니다'); };
     const got = e => { const v = e.target.value; buf.push(...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); parse(); };
     d._off?.(); // 같은 기기를 다시 연결할 때 예전 연결의 이벤트를 뗀다
@@ -123,6 +132,7 @@ const Board = (() => {
       await goLive();
       quick = true;
       for (const k in N) if (await exchange(`[setattr(halo,'${N[k].slice(5, -2)}',lambda:${k === 'pads' ? '[halo.button.is_pressed()]+[t.is_touched() for t in (halo.touchpad0,halo.touchpad1,halo.touchpad2,halo.touchpad3)]' : Q[k]}),1][1]`) !== 1) quick = false;
+      if (await exchange("[setattr(halo,'_ca',lambda:[v+0 for v in halo._cp()+halo._cm()+halo._ct()+[halo.button.get_count()]]),1][1]") !== 1) quick = false;
       // 어느 보드에 연결됐는지 알 수 있게 초록 불을 잠깐 켠다
       await exchange('halo.led.show_all(0,60,0)'); await wait(500); await exchange('halo.led.off_all()');
       if (closing) throw new Error('연결이 끊겼습니다');
