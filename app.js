@@ -98,14 +98,11 @@ Board.onSensors = (kind, v) => {
 Board.onState = (on, msg, err) => {
   stop(); manual.forEach(id => $(id).disabled = on); S.button = false; S.pads = [false,false,false,false]; S.shake = 0; prev = {}; for (const k in real) real[k] = false;
   document.querySelectorAll('#board .hit').forEach(n => n.classList.remove('on')); if (!on) { $('mic').value = $('roll').value = $('pitch').value = 0; sense(); }
-  $('boardTitle').textContent = on ? '실제 할로코드 (연결됨)' : '가상 할로코드'; $('connect').textContent = on ? '연결 끊기' : 'USB 보드 연결'; status(msg, err);
+  $('boardTitle').textContent = on ? '실제 할로코드 (연결됨)' : '가상 할로코드'; $('connect').textContent = on ? '연결 끊기' : '보드 연결'; status(msg, err);
 };
-$('connect').onclick = async () => {
+$('connect').onclick = () => {
   if (Board.on) return Board.disconnect();
-  if (!navigator.serial) return status('Chrome이나 Edge에서 열어 주세요', true);
-  stop(); $('connect').disabled = true; status('보드를 고르고 잠시 기다려 주세요…');
-  try { await Board.connect(); } catch (e) { status(e.name === 'NotFoundError' ? '보드를 고르지 않았습니다' : '연결 실패: ' + e.message, e.name !== 'NotFoundError'); }
-  $('connect').disabled = false;
+  stop(); HaloConnect.open();
 };
 
 // ---------- 코드·저장 ----------
