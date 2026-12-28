@@ -24,9 +24,12 @@ el('path', {d:'M140 22 L150 12 L160 22',fill:'none',stroke:'#fff','stroke-width'
 const txt = (x,y,t,fill='#fff',size=12) => { el('text',{x,y,fill,'font-size':size,'text-anchor':'middle','pointer-events':'none'}).textContent = t; };
 const leds = Array.from({length:12}, (_, i) => { const a = (i+1)*Math.PI/6, x = 150+84*Math.sin(a), y = 150-84*Math.cos(a);
   const c = el('circle',{cx:x,cy:y,r:13,fill:'#333a42',stroke:'#596570'}); txt(150+60*Math.sin(a),154-60*Math.cos(a),i+1,'#8d9aa6',11); return c; });
+// 화면 버튼은 보드가 연결된 동안에도 눌린다. 화면(tapped)과 실제 보드(pressed)에서 누른 것을 따로 기억한다: [파란 버튼, 패드 0~3]
+const tapped = [false,false,false,false,false]; let pressed = [false,false,false,false,false];
 function hold(node, label, set) {
   node.classList.add('hit'); node.setAttribute('tabindex',0); node.setAttribute('role','button'); node.setAttribute('aria-label',label);
-  const on = v => { if (Board.on || node.classList.contains('on') === v) return; node.classList.toggle('on',v); set(v); };
+  const on = v => { const i = label === '파란 버튼' ? 0 : +label.slice(-1) + 1; if (tapped[i] === v) return; tapped[i] = v; node.classList.toggle('on', v || pressed[i]); set(v || pressed[i], v);
+    if (v && !current) status('블록을 움직이려면 ▶ 실행을 먼저 누르세요'); };
   node.addEventListener('pointerdown', e => { try { node.setPointerCapture(e.pointerId); } catch {} on(true); });
   for (const t of ['pointerup','pointercancel','lostpointercapture','blur']) node.addEventListener(t, () => on(false));
   node.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); on(true); } });
@@ -34,10 +37,10 @@ function hold(node, label, set) {
 }
 [[45,95],[85,245],[245,215],[215,55]].forEach(([x,y],i) => { // 사진 속 패드 배치: 0 왼쪽 위, 1 왼쪽 아래, 2 오른쪽 아래, 3 오른쪽 위
   const dx = x-150, dy = y-150, k = 122/Math.hypot(dx,dy), px = 150+dx*k, py = 150+dy*k;
-  hold(el('circle',{cx:px,cy:py,r:20,fill:'#d8b55b'}), '터치 패드 '+i, v => { S.pads[i] = v; if (v) fire(`touchpad${i}_active`); }); txt(px,py+6,i,'#15181c',17);
+  hold(el('circle',{cx:px,cy:py,r:20,fill:'#d8b55b'}), '터치 패드 '+i, (v, down) => { S.pads[i] = v; if (down) fire(`touchpad${i}_active`); }); txt(px,py+6,i,'#15181c',17);
 });
 el('rect',{x:125,y:125,width:50,height:50,rx:5,fill:'#c4cbd1'});
-hold(el('circle',{cx:150,cy:150,r:18,fill:'#2f7fe0'}), '파란 버튼', v => { S.button = v; if (v) fire('button_pressed'); });
+hold(el('circle',{cx:150,cy:150,r:18,fill:'#2f7fe0'}), '파란 버튼', (v, down) => { S.button = v; if (down) fire('button_pressed'); });
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.trunc(Number(n)) || 0));
 function paint(i, r, g, bl) { const c = [r,g,bl].map(x => clamp(x,0,255)), off = !c.some(Boolean);
@@ -103,7 +106,7 @@ $('run').onclick = () => {
 const manual = ['mic','roll','pitch','shake','flat'];
 Board.onSensors = (kind, v) => {
   if (kind === 'pads') {
-    const old = [S.button, ...S.pads]; S.button = !!v[0]; S.pads = v.slice(1).map(Boolean);
+    const old = pressed; pressed = v.map(Boolean); S.button = pressed[0] || tapped[0]; S.pads = [1,2,3,4].map(i => pressed[i] || tapped[i]);
     document.querySelectorAll('#board .hit').forEach(n => { const l = n.getAttribute('aria-label'); n.classList.toggle('on', l === '파란 버튼' ? S.button : S.pads[+l.slice(-1)]); });
     if (!current && v.some((x, i) => x && !old[i])) status('보드 버튼이 눌렸어요. 블록을 움직이려면 ▶ 실행을 먼저 누르세요');
     ['button_pressed','touchpad0_active','touchpad1_active','touchpad2_active','touchpad3_active'].forEach((k, i) => { if (v[i] && !old[i]) fire(k); });
@@ -112,9 +115,9 @@ Board.onSensors = (kind, v) => {
   } else { ['tilted_left','tilted_right','arrow_up','arrow_down'].forEach((k, i) => real[k] = !!v[i]); sense(); }
 };
 Board.onState = (on, msg, err) => {
-  stop(); manual.forEach(id => $(id).disabled = on); S.button = false; S.pads = [false,false,false,false]; S.shake = 0; prev = {}; for (const k in real) real[k] = false;
+  stop(); manual.forEach(id => $(id).disabled = on); S.button = false; S.pads = [false,false,false,false]; pressed = [false,false,false,false,false]; tapped.fill(false); S.shake = 0; prev = {}; for (const k in real) real[k] = false;
   document.querySelectorAll('#board .hit').forEach(n => n.classList.remove('on')); if (!on) { $('mic').value = $('roll').value = $('pitch').value = 0; sense(); }
-  $('boardTitle').textContent = on ? '실제 할로코드 (연결됨)' : '가상 할로코드'; $('connect').textContent = on ? '연결 끊기' : '보드 연결'; status(msg, err);
+  $('boardHint').textContent = on ? '실제 보드의 버튼을 누르거나, 여기 버튼을 눌러도 돼요.' : '파란 버튼과 금색 패드 0~3을 눌러 보세요.'; $('boardTitle').textContent = on ? '실제 할로코드 (연결됨)' : '가상 할로코드'; $('connect').textContent = on ? '연결 끊기' : '보드 연결'; status(msg, err);
 };
 $('connect').onclick = () => {
   if (Board.on) return Board.disconnect();
